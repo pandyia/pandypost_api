@@ -23,6 +23,10 @@ enum BillingError: string implements ErrorEnumInterface
     case PAYMENT_FAILED = 'payment_failed';
     case PAYMENT_ACTION_REQUIRED = 'payment_action_required';
     case NO_PENDING_CHANGE = 'no_pending_change';
+    case NO_PAYMENT_METHOD = 'no_payment_method';
+    case INVOICE_NOT_PAYABLE = 'invoice_not_payable';
+    case INVOICE_PAYMENT_FAILED = 'invoice_payment_failed';
+    case INVOICE_ACTION_REQUIRED = 'invoice_action_required';
 
     public function message(): string
     {
@@ -44,6 +48,10 @@ enum BillingError: string implements ErrorEnumInterface
             self::PAYMENT_FAILED => 'Não foi possível cobrar a diferença no cartão. A assinatura continua no plano atual.',
             self::PAYMENT_ACTION_REQUIRED => 'O banco exige uma autorização para concluir a troca de plano. Autorize o pagamento e tente novamente.',
             self::NO_PENDING_CHANGE => 'Não há mudança de plano agendada para este workspace.',
+            self::NO_PAYMENT_METHOD => 'Cadastre um cartão de pagamento antes de pagar a fatura.',
+            self::INVOICE_NOT_PAYABLE => 'Esta fatura não está em aberto.',
+            self::INVOICE_PAYMENT_FAILED => 'Não foi possível cobrar a fatura no cartão. Verifique o cartão cadastrado e tente novamente.',
+            self::INVOICE_ACTION_REQUIRED => 'O banco exige uma autorização para concluir o pagamento. Autorize pelo link da fatura e tente novamente.',
         };
     }
 
@@ -55,7 +63,8 @@ enum BillingError: string implements ErrorEnumInterface
             self::PRICE_LAST_ACTIVE_IN_USE,
             self::PRICE_IN_USE,
             self::ALREADY_SUBSCRIBED,
-            self::SUBSCRIPTION_CHANGE_NOT_ALLOWED => 409,
+            self::SUBSCRIPTION_CHANGE_NOT_ALLOWED,
+            self::INVOICE_NOT_PAYABLE => 409,
             self::PRICE_PLAN_MISMATCH,
             self::NO_ACTIVE_SUBSCRIPTION,
             self::CHECKOUT_SESSION_NOT_FOUND,
@@ -63,9 +72,12 @@ enum BillingError: string implements ErrorEnumInterface
             self::DEFAULT_CARD_REQUIRED,
             self::PRICE_NOT_SYNCED,
             self::SAME_PRICE,
-            self::PRICE_CURRENCY_MISMATCH => 422,
+            self::PRICE_CURRENCY_MISMATCH,
+            self::NO_PAYMENT_METHOD => 422,
             self::PAYMENT_FAILED,
-            self::PAYMENT_ACTION_REQUIRED => 402,
+            self::PAYMENT_ACTION_REQUIRED,
+            self::INVOICE_PAYMENT_FAILED,
+            self::INVOICE_ACTION_REQUIRED => 402,
             self::GATEWAY_ERROR => 502,
         };
     }

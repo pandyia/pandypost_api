@@ -15,3 +15,4 @@ Schedule::command('notifications:prune')->dailyAt('05:00'); // apaga notificaç�
 Schedule::command('posts:purge-failed-media')->dailyAt('06:00'); // apaga do bucket a mídia de posts com falha há mais de 5 dias sem reenvio
 Schedule::command('posts:close-stuck')->everyFiveMinutes()->withoutOverlapping(); // confere na rede e fecha posts parados em processing (spec 020)
 Schedule::command('posts:expire-awaiting-uploads')->everyFifteenMinutes()->withoutOverlapping(); // posts que ficaram sem o envio do vídeo viram failed (spec 021)
+Schedule::command('billing:reevaluate')->dailyAt('00:30')->withoutOverlapping(); // desce a régua de inadimplência e avisa a renovação (spec 025)

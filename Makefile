@@ -24,6 +24,7 @@ help:
 	@echo ""
 	@echo "BANCO DE DADOS"
 	@echo "  migrate          Roda as migrations pendentes"
+	@echo "  billing-reevaluate  Reavalia o nível de acesso (inadimplência) de todos os workspaces"
 	@echo "  seed             Roda os seeders"
 	@echo "  rollback         Desfaz o último lote de migrations (cuidado)"
 	@echo "  ms               migrate:fresh --seed: APAGA tudo e recria (cuidado)"
@@ -103,6 +104,10 @@ rollback:
 
 migrate:
 	$(exec) php artisan migrate
+
+# Reavalia o nível de acesso (régua de inadimplência) de todos os workspaces. Rode após o deploy da spec 025 e para conferir os níveis
+billing-reevaluate:
+	$(exec) php artisan billing:reevaluate
 
 seed:
 	$(exec) php artisan db:seed

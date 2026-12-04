@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Billing\AccessLevelService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -20,6 +21,24 @@ use Throwable;
  */
 class Subscription extends CashierSubscription
 {
+    protected static function booted(): void
+    {
+        // Toda mudança da assinatura (webhook do Cashier, checkout, troca de plano) recalcula a régua
+        // de acesso do workspace (spec 025). Idempotente.
+        static::saved(function (self $subscription) {
+            $workspace = Workspace::allAccess()->find($subscription->workspace_id);
+
+            if (! $workspace) {
+                return;
+            }
+
+            $closed = $subscription->wasChanged('stripe_status')
+                && in_array($subscription->stripe_status, ['canceled', 'incomplete_expired'], true);
+
+            app(AccessLevelService::class)->sync($workspace, $closed ? 'subscription_deleted' : 'subscription_saved');
+        });
+    }
+
     /**
      * Estado de faturamento derivado, para exibição/decisão no front.
      *

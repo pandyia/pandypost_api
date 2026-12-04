@@ -20,6 +20,8 @@ class SubscriptionResource extends JsonResource
 
         return [
             'billing_status' => $this->billing_status,
+            'access_level' => $this->owner?->access_level,
+            'past_due_since' => $this->owner?->past_due_since,
             'stripe_status' => $this->stripe_status,
             'on_trial' => $this->onTrial(),
             'trial_ends_at' => $this->trial_ends_at,

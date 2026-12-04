@@ -100,6 +100,30 @@ class BillingException extends BaseException
         return static::make(BillingError::NO_PENDING_CHANGE);
     }
 
+    public static function noPaymentMethod(): self
+    {
+        return static::make(BillingError::NO_PAYMENT_METHOD);
+    }
+
+    public static function invoiceNotPayable(): self
+    {
+        return static::make(BillingError::INVOICE_NOT_PAYABLE);
+    }
+
+    public static function invoicePaymentFailed(): self
+    {
+        return static::make(BillingError::INVOICE_PAYMENT_FAILED);
+    }
+
+    /** O `action_url` (fatura hospedada do Stripe) vai na raiz da resposta, para o cliente autorizar. */
+    public static function invoiceActionRequired(?string $actionUrl = null): self
+    {
+        $exception = static::make(BillingError::INVOICE_ACTION_REQUIRED);
+        $exception->actionUrl = $actionUrl;
+
+        return $exception;
+    }
+
     public function render(): JsonResponse
     {
         $response = parent::render();
