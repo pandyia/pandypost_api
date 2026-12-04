@@ -90,7 +90,7 @@ class SubscriptionController extends Controller
      */
     public function checkout(StoreCheckoutRequest $request): JsonResponse
     {
-        $url = $this->checkout->start($this->workspace($request), $request->validated()['price']);
+        $url = $this->checkout->start($this->workspace($request), $request->validated()['price'], $request->user()->id);
 
         return response()->json(['checkout_url' => $url]);
     }

@@ -20,6 +20,7 @@ class PaymentController extends BaseController
 
     protected static array $permissionMethods = [
         'view' => ['index', 'show'],
+        'manage' => ['pay'],
     ];
 
     public function __construct(
@@ -57,6 +58,34 @@ class PaymentController extends BaseController
         $payment = $this->service->findByUuid(request()->route('payment'));
 
         return (new PaymentResource($payment))->response();
+    }
+
+    /**
+     * Pagar fatura em aberto
+     *
+     * Regulariza pelo sistema: cobra a fatura (`failed` ou `pending`) no **cartão padrão** do workspace. Cadastre o
+     * cartão antes (`POST /billing/cards`). Pagamento confirmado encerra a inadimplência e a conta volta a `full`.
+     * Funciona em qualquer nível da régua, inclusive com a conta `blocked` ou `limited`.
+     *
+     * **Permissão:** `billing.manage`
+     *
+     * @urlParam payment string required UUID da fatura. Example: 4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a
+     *
+     * @response 200 {"message": "Fatura paga com sucesso.", "data": {"id": "4d5e6f7a-...", "status": {"value": "paid", "label": "Pago"}}}
+     * @response 402 scenario="cartão recusado" {"error": "invoice_payment_failed", "message": "Não foi possível cobrar a fatura no cartão. Verifique o cartão cadastrado e tente novamente."}
+     * @response 402 scenario="exige autorização (3DS)" {"error": "invoice_action_required", "message": "O banco exige uma autorização para concluir o pagamento. Autorize pelo link da fatura e tente novamente.", "action_url": "https://invoice.stripe.com/i/..."}
+     * @response 409 scenario="fatura não está em aberto" {"error": "invoice_not_payable", "message": "Esta fatura não está em aberto."}
+     * @response 422 scenario="sem cartão" {"error": "no_payment_method", "message": "Cadastre um cartão de pagamento antes de pagar a fatura."}
+     * @response 403 scenario="sem permissão" {"message": "Você não tem permissão para acessar este recurso.", "required_permission": "billing.manage"}
+     */
+    public function pay(Request $request, string $payment): JsonResponse
+    {
+        $paid = $this->service->pay($request->user()->resolveCurrentAccess()->workspace, $payment);
+
+        return response()->json([
+            'message' => 'Fatura paga com sucesso.',
+            'data' => new PaymentResource($paid),
+        ]);
     }
 
     /**

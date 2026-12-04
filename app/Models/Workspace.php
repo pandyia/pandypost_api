@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AccessLevel;
 use App\Models\Traits\HasUuid;
 use App\Observers\WorkspaceObserver;
 use App\Services\Storage\StorageService;
@@ -33,14 +34,29 @@ class Workspace extends Model implements Auditable
     protected $hidden = [
         'id',
         'avatar_path',
+        'past_due_since',
+        'access_limits',
+        'access_modules',
+        'billing_user_id',
     ];
 
     /** `avatar` (URL assinada) sai em toda serialização do model; o caminho no storage nunca. */
-    protected $appends = ['avatar'];
+    protected $appends = ['avatar', 'blocked'];
 
     protected $casts = [
         'is_personal_team' => 'boolean',
+        'past_due_since' => 'datetime',
+        'access_limits' => 'array',
+        'access_modules' => 'array',
     ];
+
+    /**
+     * Conta bloqueada por inadimplência/sem assinatura (spec 025).
+     */
+    protected function blocked(): Attribute
+    {
+        return Attribute::get(fn () => $this->access_level === AccessLevel::BLOCKED->value);
+    }
 
     /**
      * Memoiza a moeda resolvida: ManagesInvoices chama preferredCurrency() uma

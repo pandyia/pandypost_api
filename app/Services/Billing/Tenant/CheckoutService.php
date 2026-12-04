@@ -17,7 +17,7 @@ class CheckoutService
      *
      * Regra: uma assinatura ativa por workspace.
      */
-    public function start(Workspace $workspace, string $priceUuid): string
+    public function start(Workspace $workspace, string $priceUuid, ?int $userId = null): string
     {
         // A resolução vem antes das regras: preço inexistente responde 404, como sempre foi.
         $price = Price::where('uuid', $priceUuid)->firstOrFail();
@@ -28,6 +28,11 @@ class CheckoutService
 
         if (! $price->gateway_price_id) {
             throw BillingException::priceNotSynced();
+        }
+
+        // Quem inicia o checkout é o responsável pela cobrança: destinatário dos e-mails (spec 025).
+        if ($userId) {
+            Workspace::allAccess()->whereKey($workspace->id)->update(['billing_user_id' => $userId]);
         }
 
         $builder = $workspace->newSubscription('default', $price->gateway_price_id);

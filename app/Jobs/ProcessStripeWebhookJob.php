@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\SubscriptionChange;
 use App\Models\Workspace;
+use App\Services\Billing\AccessLevelService;
 use App\Services\NotificationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -51,7 +52,7 @@ class ProcessStripeWebhookJob implements ShouldQueue
             'invoice.created' => $this->upsertInvoicePayment($object, PaymentStatus::PENDING),
             'invoice.payment_succeeded' => $this->handlePaymentSucceeded($object),
             'invoice.payment_failed' => $this->handlePaymentFailed($object),
-            'invoice.voided' => $this->upsertInvoicePayment($object, PaymentStatus::VOID),
+            'invoice.voided' => $this->handleInvoiceVoided($object),
             'checkout.session.expired' => $this->handleCheckoutExpired($object),
             'customer.subscription.updated' => $this->handleSubscriptionUpdated($object),
             'customer.subscription.deleted' => $this->handleSubscriptionCanceled($object),
@@ -67,9 +68,40 @@ class ProcessStripeWebhookJob implements ShouldQueue
 
         $workspace = $this->resolveWorkspace($invoice);
 
+        if ($workspace) {
+            // Começa a inadimplência (ou mantém o início original) e recalcula a régua (spec 025).
+            app(AccessLevelService::class)->markPastDue($workspace);
+            app(AccessLevelService::class)->sync($workspace, 'payment_failed');
+        }
+
         if ($workspace && ! empty($invoice['id'])) {
             app(NotificationService::class)->notifyBilling(NotificationType::PAYMENT_FAILED, $workspace, $invoice['id']);
         }
+    }
+
+    /**
+     * Fatura anulada pelo staff: se não sobrou nenhuma fatura falhada, a inadimplência acaba (spec 025 RF-9).
+     */
+    private function handleInvoiceVoided(array $invoice): void
+    {
+        $this->upsertInvoicePayment($invoice, PaymentStatus::VOID);
+
+        $workspace = $this->resolveWorkspace($invoice);
+
+        if (! $workspace) {
+            return;
+        }
+
+        $stillFailed = Payment::withoutGlobalScopes()
+            ->where('workspace_id', $workspace->id)
+            ->where('status', PaymentStatus::FAILED->value)
+            ->exists();
+
+        if (! $stillFailed) {
+            app(AccessLevelService::class)->clearPastDue($workspace);
+        }
+
+        app(AccessLevelService::class)->sync($workspace, 'invoice_voided');
     }
 
     /**
@@ -200,6 +232,14 @@ class ProcessStripeWebhookJob implements ShouldQueue
         $this->upsertInvoicePayment($invoice, PaymentStatus::PAID, [
             'paid_at' => $this->timestamp($invoice['status_transitions']['paid_at'] ?? null) ?? now(),
         ]);
+
+        // Pagamento confirmado encerra a inadimplência (spec 025 RF-9).
+        $workspace = $this->resolveWorkspace($invoice);
+
+        if ($workspace) {
+            app(AccessLevelService::class)->clearPastDue($workspace);
+            app(AccessLevelService::class)->sync($workspace, 'payment_succeeded');
+        }
     }
 
     /**

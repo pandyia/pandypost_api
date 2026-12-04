@@ -2,6 +2,7 @@
 
 use App\Exceptions\GeneralException;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\EnforceAccessLevel;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureSubscriptionAccess;
 use App\Http\Middleware\EnsureSuperAdmin;
@@ -43,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'verified' => EnsureEmailIsVerified::class,
             'subscribed' => EnsureSubscriptionAccess::class,
             'super_admin' => EnsureSuperAdmin::class,
+            'access.level' => EnforceAccessLevel::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

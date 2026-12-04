@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Events\WorkspaceEvent;
+use App\Exceptions\AccountAccessException;
 use App\Exceptions\WorkspaceException;
 use App\Models\Access;
 use App\Models\Role;
@@ -174,6 +175,11 @@ class WorkspaceService extends BaseService
 
         if (! $access) {
             throw WorkspaceException::userNotLinked();
+        }
+
+        // Conta bloqueada não pode ser escolhida (spec 025 RF-11); super admin tem acesso total.
+        if ($workspace->blocked && ! $user->isSuperAdmin()) {
+            throw AccountAccessException::blocked();
         }
 
         $user->update(['access_id' => $access->id]);

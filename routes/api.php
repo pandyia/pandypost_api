@@ -98,7 +98,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
 | Rotas Protegidas (Email VERIFICADO obrigatório)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth:sanctum', 'verified', 'throttle:45,1'])->group(function () {
+Route::middleware(['auth:sanctum', 'verified', 'throttle:45,1', 'access.level'])->group(function () {
     // Catálogo global de planos/preços: exclusivo do super admin (specs/002 D1).
     Route::prefix('admin')->middleware('super_admin')->group(function () {
         // Tema da landing (leitura pública em GET /landing-settings)
@@ -142,6 +142,8 @@ Route::middleware(['auth:sanctum', 'verified', 'throttle:45,1'])->group(function
             ->middleware('permission:billing.view');
         Route::get('payments/{payment}', [BillingPaymentController::class, 'show'])
             ->middleware('permission:billing.view');
+        Route::post('payments/{payment}/pay', [BillingPaymentController::class, 'pay'])
+            ->middleware('permission:billing.manage');
     });
 
     // Scheduled Posts
